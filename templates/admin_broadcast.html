@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section page-hero">
+    <h1>System broadcast</h1>
+    <p class="lead">Create an in-app notification for <strong>every</strong> student account. Use for maintenance windows, policy updates, or urgent campus-wide notices. This cannot be unsent; users see it in their notification inbox.</p>
+</div>
+{% include '_admin_nav.html' %}
+
+<div class="card" style="max-width: 36rem;">
+    <form method="post" class="stack-form">
+        <div class="form-group">
+            <label for="message">Message (max 2000 characters, prefixed with <code>[System]</code> in the app)</label>
+            <textarea id="message" name="message" class="form-control" rows="5" maxlength="2000" required placeholder="e.g. The portal will be down Sunday 2–4am for maintenance."></textarea>
+        </div>
+        <div class="form-group">
+            <label for="category">Category (controls styling in the notification list)</label>
+            <select id="category" name="category" class="form-control">
+                <option value="info">Info</option>
+                <option value="success">Success</option>
+                <option value="error">Error / urgent</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary" onclick="return confirm('Send this message to all users now?');">Send to all students</button>
+    </form>
+</div>
+{% endblock %}

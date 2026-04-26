@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="header-section page-hero">
+    <h1>Dashboard</h1>
+    <p class="lead">Your live summary. Use <a href="{{ url_for('membership') }}">Membership</a> for join requests, or <a href="{{ url_for('events') }}">Events</a> to register — numbers update as you use the app.</p>
+</div>
+
+{% if tomorrow_reminders and tomorrow_reminders|length > 0 %}
+<div class="table-container" style="margin-bottom:1.25rem; border-left:3px solid var(--primary);">
+    <h2 class="table-section-title" style="margin-top:0;">Tomorrow’s events (reminder)</h2>
+    <p class="muted" style="margin:0 0 0.75rem;">You have sign-ups for these — open an event to add to calendar or view details.</p>
+    <ul style="margin:0; padding-left:1.1rem;">
+        {% for r in tomorrow_reminders %}
+        <li style="margin:0.35rem 0;">
+            <a href="{{ url_for('event_detail', event_id=r['Event_ID']) }}"><strong>{{ r['EventName'] }}</strong></a>
+            — {{ r['ClubName'] }} · {{ r['Location'] or 'TBA' }}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="card" style="margin-bottom:1.5rem; max-width: 520px;">
+    <h2 class="table-section-title" style="margin-top:0;">At a glance</h2>
+    <div style="max-width: 480px;">
+        <canvas id="dashChart" height="180" aria-label="Summary chart" role="img"></canvas>
+    </div>
+</div>
+<script>
+window.addEventListener('load', function() {
+    var el = document.getElementById('dashChart');
+    if (!el || typeof Chart === 'undefined') return;
+    var data = {{ chart_data|tojson }};
+    if (!data || !data.labels || !data.values) return;
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    new Chart(el, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{ label: 'Count', data: data.values, backgroundColor: 'rgba(5, 150, 105, 0.45)', borderColor: 'rgba(5, 150, 105, 1)', borderWidth: 1 }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: dark ? '#cbd5e1' : '#64748b' } },
+                y: { beginAtZero: true, ticks: { color: dark ? '#cbd5e1' : '#64748b' } }
+            }
+        }
+    });
+});
+</script>
+
+<div class="grid-cards">
+    {% if is_admin %}
+        <div class="card kpi admin-card">
+            <div class="kpi-deco" aria-hidden="true">⎆</div>
+            <h3>Clubs you manage</h3>
+            <p class="card-metric">{{ metrics.my_clubs_count }}</p>
+        </div>
+        <div class="card kpi admin-card">
+            <div class="kpi-deco" aria-hidden="true">⎔</div>
+            <h3>Total members</h3>
+            <p class="card-metric">{{ metrics.total_members }}</p>
+        </div>
+        <div class="card kpi alert-card">
+            <div class="kpi-deco" aria-hidden="true">◉</div>
+            <h3>Pending requests</h3>
+            <p class="card-metric">{{ metrics.pending_requests }}</p>
+        </div>
+    {% else %}
+        <div class="card kpi">
+            <div class="kpi-deco" aria-hidden="true">▣</div>
+            <h3>My clubs</h3>
+            <p class="card-metric">{{ metrics.clubs_count }}</p>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-deco" aria-hidden="true">◎</div>
+            <h3>Events registered</h3>
+            <p class="card-metric">{{ metrics.events_count }}</p>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-deco" aria-hidden="true">✦</div>
+            <h3>Attendance rate</h3>
+            <p class="card-metric">{{ metrics.attendance_rate }}%</p>
+        </div>
+    {% endif %}
+</div>
+
+<div class="table-container mt-2">
+    <h2 class="table-section-title">In-app alerts</h2>
+    <p class="muted" style="margin-top:0;">Membership and event updates. <a href="{{ url_for('notifications_page') }}">Open full inbox</a> (marks items read).</p>
+    <div class="notification-list" style="margin-top:0.75rem;">
+        {% for n in inbox_notifications %}
+        <div class="notification-item {% if n['Category'] == 'success' %}success{% elif n['Category'] == 'info' %}{% else %}{% endif %}" style="border-left-color: var(--primary);">
+            <p style="margin:0;">{{ n['Message'] }}</p>
+            <span class="meta-hint" style="display:block;margin-top:0.35rem;">{{ n['CreatedAt'] }}{% if n['IsRead'] == 0 %} · <strong>Unread</strong>{% endif %}</span>
+        </div>
+        {% else %}
+        <p class="table-empty" style="margin:0;">No saved notifications yet. Approvals and waitlist changes will show here.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="split-two mt-2">
+    <div class="table-container">
+        <h2 class="table-section-title">Recent activity</h2>
+        <p class="muted" style="margin-top:0;">From your last membership and event actions.</p>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Activity</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for activity in activities %}
+                <tr>
+                    <td>{{ activity['Activity'] }}</td>
+                    <td>
+                        {% if activity['Status'] in ['Approved', 'Registered'] %}
+                            <span class="badge approved">{{ activity['Status'] }}</span>
+                        {% elif activity['Status'] in ['Pending', 'Waitlisted'] %}
+                            <span class="badge badge--pending">{{ activity['Status'] }}</span>
+                        {% else %}
+                            <span class="badge badge--danger">{{ activity['Status'] }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="2" class="table-empty">No recent activity yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="table-container">
+        <h2 class="table-section-title">Live notifications</h2>
+        <p class="muted" style="margin-top:0;">Context from your clubs and events (query-time).</p>
+        <div class="notification-list">
+            {% for note in notifications %}
+                <div class="notification-item {{ note.type }}">
+                    <p>{{ note.message }}</p>
+                </div>
+            {% else %}
+                <p class="table-empty" style="margin:0.5rem 0 0;">You’re all caught up.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'minimal.html' %}
+{% block error_body %}
+<h1>Something went wrong</h1>
+<p class="lead">The server had a problem with that request. Your data is still safe. Please try again in a moment, or return home.</p>
+<p><a class="btn btn-primary" href="{{ url_for('index') }}">Home</a></p>
+{% endblock %}

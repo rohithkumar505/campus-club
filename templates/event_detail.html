@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section page-hero">
+    <p class="back-link"><a href="{{ url_for('events') }}">← Events</a></p>
+    <div class="header-row" style="align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
+        <div>
+            <h1>{{ event['event_name'] }}</h1>
+            <p class="lead">{{ event['event_date'] }} · {{ event['location'] or 'TBA' }} · {{ event['club_name'] }}</p>
+        </div>
+        <div class="header-row" style="gap:0.5rem; flex-wrap:wrap;">
+            <a href="{{ url_for('event_ical', event_id=event['event_id']) }}" class="btn btn-ghost btn-sm">Add to calendar (.ics)</a>
+            {% if event['club_id'] in admin_club_ids %}
+            <a href="{{ url_for('edit_event', event_id=event['event_id']) }}" class="btn btn-ghost btn-sm">Edit</a>
+            <a href="{{ url_for('clone_event', event_id=event['event_id']) }}" class="btn btn-ghost btn-sm">Clone</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if event.get('poster_file') %}
+<div class="card" style="max-width: 420px; margin-bottom:1rem;">
+    <img src="{{ url_for('static', filename='uploads/events/' + event['poster_file']) }}" alt="Event poster" class="event-poster-img" style="width:100%; height:auto; border-radius: var(--radius-sm); display:block;">
+</div>
+{% endif %}
+
+<div class="grid-two">
+    <div class="card">
+        <h2 class="table-section-title">Description</h2>
+        <p style="white-space:pre-wrap;">{{ event['description'] or '—' }}</p>
+        {% if event.get('repeat_note') %}
+        <h3 class="mt-1" style="font-size:1rem;">Recurrence / notes</h3>
+        <p class="muted" style="white-space:pre-wrap; margin:0;">{{ event['repeat_note'] }}</p>
+        {% endif %}
+    </div>
+    <div class="card">
+        <h2 class="table-section-title">Registration</h2>
+        <p>Your status: <strong class="reg-badge--{{ (event['my_status'] or 'none')|lower }}">{{ event['my_status'] or 'Not registered' }}</strong></p>
+        <p class="meta-hint" style="margin:0.5rem 0 0;">Use the main Events page to register or cancel if the event is upcoming.</p>
+    </div>
+</div>
+
+<div class="card mt-2">
+    <h2 class="table-section-title">Comments & Q&A</h2>
+    <p class="muted" style="margin-top:0;">Thread is visible to signed-in members.</p>
+    <form method="post" class="stack-form" style="margin:1rem 0;">
+        <div class="form-group" style="margin:0;">
+            <label for="cbody">Add a message</label>
+            <textarea id="cbody" name="body" class="form-control" rows="3" maxlength="2000" required placeholder="Question or note"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Post</button>
+    </form>
+    <ul class="comment-list" style="list-style:none; margin:0; padding:0;">
+        {% for c in comments %}
+        <li class="card" style="padding:0.75rem 1rem; margin-bottom:0.5rem;">
+            <p style="margin:0;">{{ c['Body'] }}</p>
+            <p class="meta-hint" style="margin:0.35rem 0 0;">{{ c['FirstName'] }} {{ c['LastName'] }} · {{ c['CreatedAt'] }}</p>
+        </li>
+        {% else %}
+        <p class="table-empty" style="margin:0;">No messages yet — start the thread.</p>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

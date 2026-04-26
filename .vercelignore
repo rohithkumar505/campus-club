@@ -1,0 +1,15 @@
+# Reduce upload / serverless bundle size; Vercel builds from the repo, not the whole disk.
+.env
+.env.*
+.venv
+venv
+__pycache__
+.pytest_cache
+.pytest
+*.pyc
+*.db
+.DS_Store
+frontend/node_modules
+frontend/node_modules/**
+tests
+.git

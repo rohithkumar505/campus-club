@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="page-club-manage" data-club-id="{{ club['Club_ID'] }}">
+    <div class="header-section">
+        <p class="back-link"><a href="{{ url_for('clubs_list') }}">← All clubs</a> · <a href="{{ url_for('membership') }}">Membership</a></p>
+        <div class="header-row" style="align-items: flex-start; flex-wrap:wrap; gap:0.5rem;">
+            <div>
+                <h1>Manage {{ club['ClubName'] }}</h1>
+                <p>Approved members: <strong id="approvedCount">{{ approved_count }}</strong> (from live database). Head/creator changes to roles are saved immediately for this club.</p>
+            </div>
+            <a href="{{ url_for('export_club_members', club_id=club['Club_ID']) }}" class="btn btn-ghost btn-sm">Download members (CSV)</a>
+            <a href="{{ url_for('club_audit', club_id=club['Club_ID']) }}" class="btn btn-ghost btn-sm">Audit log</a>
+        </div>
+    </div>
+
+    <div class="grid-two">
+        <div class="card">
+            <h2 class="section-title">Club details</h2>
+            <form method="post" class="stack-form">
+                <input type="hidden" name="action" value="save_club">
+                <div class="form-group">
+                    <label for="club_name">Name</label>
+                    <input class="form-control" id="club_name" name="club_name" value="{{ club['ClubName'] }}" required maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="4">{{ club['Description'] or '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="announcement">Announcement to members (optional)</label>
+                    <textarea class="form-control" id="announcement" name="announcement" rows="3" maxlength="2000" placeholder="Short notice — shown on the club card when set.">{{ (club['Announcement'] if 'Announcement' in club.keys() else '') or '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="club_status">Visibility</label>
+                    <select class="form-control" id="club_status" name="club_status">
+                        <option value="Active" {{ 'selected' if club['Status'] == 'Active' else '' }}>Active (listed for students)</option>
+                        <option value="Inactive" {{ 'selected' if club['Status'] == 'Inactive' else '' }}>Inactive (hidden from browse)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Save changes</button>
+            </form>
+        </div>
+        <div class="card">
+            <h2 class="section-title">Pending join requests</h2>
+            <p class="muted" id="pendingEmpty" {% if pending|length > 0 %}style="display: none"{% endif %}>No pending requests.</p>
+            <div class="table-scroll" id="pendingWrap" {% if pending|length == 0 %}style="display: none"{% endif %}>
+            <table class="table" id="pendingTable">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Email</th>
+                        <th>Date</th>
+                        <th>Role if approved</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="pendingRows">
+                {% for p in pending %}
+                <tr class="pending-item" data-membership-id="{{ p['Membership_ID'] }}">
+                    <td class="js-pending-student">{{ p['FirstName'] }} {{ p['LastName'] }}</td>
+                    <td class="js-pending-email">{{ p['Email'] }}</td>
+                    <td>{{ p['JoiningDate'] or '—' }}</td>
+                    <td>
+                        <select class="form-control form-control-sm js-approve-role" title="Initial role" aria-label="Role if approved">
+                            <option value="Member" selected>Member</option>
+                            <option value="Core">Core</option>
+                            <option value="Head">Head</option>
+                        </select>
+                    </td>
+                    <td class="table-actions">
+                        <button type="button" class="btn btn-sm btn-approve" data-id="{{ p['Membership_ID'] }}">Approve</button>
+                        <button type="button" class="btn btn-sm btn-ghost js-reject" data-id="{{ p['Membership_ID'] }}">Reject</button>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-container mt-2 full-width">
+        <h2 class="section-title">Current members (approved)</h2>
+        <p class="muted" style="margin-top:0;">Update roles in real time: <strong>Member</strong>, <strong>Core</strong>, or <strong>Head</strong>.</p>
+        <div class="table-scroll">
+        <table class="table" id="membersTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                </tr>
+            </thead>
+            <tbody id="memberRows">
+                {% for m in members %}
+                <tr class="member-row" data-membership-id="{{ m['Membership_ID'] }}" data-student-id="{{ m['Student_ID'] }}">
+                    <td>{{ m['FirstName'] }} {{ m['LastName'] }}</td>
+                    <td>{{ m['Email'] }}</td>
+                    <td>
+                        <select
+                            class="form-control form-control-sm js-member-role"
+                            data-membership-id="{{ m['Membership_ID'] }}"
+                        >
+                            <option value="Member" {{ 'selected' if m['Role'] == 'Member' else '' }}>Member</option>
+                            <option value="Core" {{ 'selected' if m['Role'] == 'Core' else '' }}>Core</option>
+                            <option value="Head" {{ 'selected' if m['Role'] == 'Head' else '' }}>Head</option>
+                        </select>
+                    </td>
+                </tr>
+                {% else %}
+                <tr id="membersEmptyRow">
+                    <td colspan="3" class="table-empty">No approved members yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="page-membership">
+    <div class="header-section page-hero">
+        <h1>Membership</h1>
+        <p class="lead">Your club rows are live from the database. One record per club per person — <a href="{{ url_for('clubs_list') }}">browse clubs</a> to add a new request.</p>
+    </div>
+
+    <div class="table-container">
+        <h2 class="table-section-title">Your club memberships</h2>
+        <p class="muted" style="margin-top:0;">Status shows whether your request is pending, approved, or rejected. Role is assigned when you are approved (Member, Core, or Head).</p>
+        <table class="table membership-table" id="myMembershipTable">
+            <thead>
+                <tr>
+                    <th>Club</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in my_memberships %}
+                <tr>
+                    <td><a href="{{ url_for('clubs_list') }}#club-{{ r['Club_ID'] }}">{{ r['ClubName'] }}</a></td>
+                    <td><span class="role-tag">{{ r['Role'] }}</span></td>
+                    <td>
+                        {% if r['Status'] == 'Pending' %}
+                            <span class="badge badge-pending">Pending</span>
+                        {% elif r['Status'] == 'Approved' %}
+                            <span class="badge approved">Approved</span>
+                        {% else %}
+                            <span class="badge badge-rejected">Rejected</span>
+                        {% endif %}
+                    </td>
+                    <td class="muted">{{ r['JoiningDate'] or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="table-empty">You have no club memberships yet. <a href="{{ url_for('clubs_list') }}">Find a club</a>.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_moderator %}
+    <div class="table-container mt-2" id="incomingSection">
+        <h2 class="table-section-title">Pending requests for your clubs</h2>
+        <p class="muted" style="margin-top:0;">As a club head or founder, you can <strong>approve</strong> (and set role) or <strong>reject</strong>. This updates the database immediately.</p>
+        <table class="table membership-table" id="incomingTable">
+            <thead>
+                <tr>
+                    <th>Club</th>
+                    <th>Student</th>
+                    <th>Email</th>
+                    <th>Requested</th>
+                    <th>Role if approved</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="incomingRows">
+                {% for p in incoming %}
+                <tr class="pending-item" data-membership-id="{{ p['Membership_ID'] }}">
+                    <td>{{ p['ClubName'] }}</td>
+                    <td class="js-pending-student">{{ p['FirstName'] }} {{ p['LastName'] }}</td>
+                    <td class="js-pending-email">{{ p['Email'] }}</td>
+                    <td>{{ p['JoiningDate'] or '—' }}</td>
+                    <td>
+                        <select class="form-control form-control-sm js-approve-role" title="Initial role on approval" aria-label="Role if approved">
+                            <option value="Member" selected>Member</option>
+                            <option value="Core">Core</option>
+                            <option value="Head">Head</option>
+                        </select>
+                    </td>
+                    <td class="table-actions">
+                        <button type="button" class="btn btn-sm btn-approve" data-id="{{ p['Membership_ID'] }}">Approve</button>
+                        <button type="button" class="btn btn-sm btn-ghost js-reject" data-id="{{ p['Membership_ID'] }}">Reject</button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr id="incomingEmptyRow">
+                    <td colspan="6" class="table-empty" id="incomingEmpty">No pending join requests for your clubs.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

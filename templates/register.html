@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block auth_content %}
+<!-- Floating brand mark -->
+<div class="auth-brand">
+    <div class="auth-brand-mark">CC</div>
+    <span class="auth-brand-name">Campus Club</span>
+</div>
+
+<div class="auth-card">
+    <p class="auth-badge">New member</p>
+    <h2 class="auth-title">Create your account</h2>
+    <p class="auth-subtitle">Register once, then join clubs, events, and track attendance.</p>
+    
+    <form method="post" action="{{ url_for('register') }}">
+        <div class="form-row">
+            <div class="form-group half">
+                <label for="first_name">First Name</label>
+                <input type="text" id="first_name" name="first_name" class="form-control" required placeholder="John">
+            </div>
+            <div class="form-group half">
+                <label for="last_name">Last Name</label>
+                <input type="text" id="last_name" name="last_name" class="form-control" required placeholder="Doe">
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" class="form-control" required placeholder="you@college.edu">
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" class="form-control" minlength="8" required placeholder="Minimum 8 characters">
+            <span class="muted" style="font-size:0.85rem;">Use at least 8 characters.</span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Register Account</button>
+    </form>
+    
+    <div class="auth-footer">
+        <p>Already have an account? <a href="{{ url_for('login') }}">Log in here</a>.</p>
+    </div>
+</div>
+{% endblock %}

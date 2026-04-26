@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section">
+    <h1>Attendance</h1>
+    <p>Your presence records (from the database) and, for club leaders, links to mark attendance for each event you host.</p>
+</div>
+
+<div class="table-container">
+    <h2 class="table-section-title">Your event registrations and attendance</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Club</th>
+                <th>Recorded as</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in my_attendance %}
+            <tr>
+                <td>
+                    {% if r['Event_ID'] in managed_event_ids %}
+                    <a href="{{ url_for('event_attendance', event_id=r['Event_ID']) }}">{{ r['EventName'] }}</a>
+                    {% else %}
+                    {{ r['EventName'] }}
+                    {% endif %}
+                </td>
+                <td>{{ r['EventDate'] }}</td>
+                <td>{{ r['ClubName'] }}</td>
+                <td>
+                    {% if r['PresenceStatus'] is none %}
+                    <span class="muted">— not marked</span>
+                    {% elif r['PresenceStatus'] == 'Present' %}
+                    <span class="badge approved">Present</span>
+                    {% else %}
+                    <span class="badge" style="background:#fee2e2;color:#991b1b;">Absent</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="table-empty">No event registrations. <a href="{{ url_for('events') }}">Browse events</a>.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if is_club_admin and manage_events|length > 0 %}
+<div class="table-container mt-2">
+    <h2 class="table-section-title">Record attendance (events you run)</h2>
+    <p class="muted">Open the roster to mark each registrant Present or Absent. The dashboard rate updates from this data.</p>
+    <ul class="att-manage-list">
+        {% for ev in manage_events %}
+        <li>
+            <a href="{{ url_for('event_attendance', event_id=ev['event_id']) }}"><strong>{{ ev['event_name'] }}</strong></a>
+            <span class="muted">· {{ ev['event_date'] }} · {{ ev['registrant_count'] }} registered</span>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% elif is_club_admin %}
+<div class="table-container mt-2">
+    <p class="muted">No events under your clubs yet. <a href="{{ url_for('create_event') }}">Create an event</a> first.</p>
+</div>
+{% endif %}
+{% endblock %}

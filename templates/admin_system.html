@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section page-hero">
+    <h1>System information</h1>
+    <p class="lead">Environment and database facts for operators. No secrets are shown here.</p>
+</div>
+{% include '_admin_nav.html' %}
+
+<div class="table-container" style="max-width: 40rem;">
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Database file</th>
+                <td><code style="word-break:break-all;">{{ db_path }}</code></td>
+            </tr>
+            <tr>
+                <th>File size (approx.)</th>
+                <td>{{ db_size }}</td>
+            </tr>
+            <tr>
+                <th>SQLite version</th>
+                <td>{{ sqlite_version }}</td>
+            </tr>
+            <tr>
+                <th>DB connectivity</th>
+                <td>{% if db_ok %}<span class="badge approved">OK</span>{% else %}<span class="badge badge--danger">Failed</span>{% endif %}</td>
+            </tr>
+            <tr>
+                <th>Flask debug mode</th>
+                <td>{% if app_debug %}<span class="badge badge--pending">ON (dev only)</span>{% else %}<span class="badge approved">OFF</span>{% endif %}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+<p class="muted" style="margin-top:1rem;">Set <code>CAMPUS_CLUB_DB</code> to use a different SQLite path. For production, use a proper WSGI server, HTTPS, and a strong <code>SECRET_KEY</code>.</p>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section page-hero">
+    <h1>Notifications</h1>
+    <p class="lead">In-app messages from membership decisions, waitlist updates, and system actions. Shown as read when you open this page.</p>
+</div>
+
+<div class="table-container">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Message</th>
+                <th>Type</th>
+                <th>When</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for n in items %}
+            <tr>
+                <td>{{ n['Message'] }}</td>
+                <td>
+                    <span class="badge {% if n['Category'] == 'success' %}approved{% elif n['Category'] == 'info' %}badge--pending{% else %}approved{% endif %}">
+                        {{ n['Category'] or 'info' }}
+                    </span>
+                </td>
+                <td class="muted">{{ n['CreatedAt'] }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3" class="table-empty">No notifications yet. Approvals and waitlist changes will appear here.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

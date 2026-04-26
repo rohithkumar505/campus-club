@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ title }} — Campus Club</title>
+    <!-- Performance: preconnect to external origins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    <!-- Fonts with display=swap for instant text -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+    <!-- Critical CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Preload Three.js for auth pages -->
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+    <script>
+        (function(){
+            try {
+                var t = localStorage.getItem('cc-theme');
+                if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="{% if g.user %}dashboard-body{% else %}auth-body{% endif %}">
+    <div class="app-bg" aria-hidden="true"></div>
+
+    {% if g.user %}
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <button class="sidebar-close" id="sidebarClose" aria-label="Close menu">&times;</button>
+        <div class="brand">
+            <div class="brand-mark" title="Campus Club">CC</div>
+            <div>
+                <h2>Campus Club</h2>
+                <span>Member portal</span>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li>
+                    <a href="{{ url_for('index') }}" class="nav-link nav-link--dashboard {{ 'active' if request.path == '/' or request.path == '/index' else '' }}">Dashboard</a>
+                </li>
+                <li>
+                    <a href="{{ url_for('profile') }}" class="nav-link nav-link--profile {{ 'active' if request.path.startswith('/profile') else '' }}">Profile</a>
+                </li>
+                <li>
+                    <a href="{{ url_for('notifications_page') }}" class="nav-link nav-link--notifications {{ 'active' if request.path.startswith('/notifications') else '' }}">Notifications{% if notification_unread %}<span class="nav-badge" aria-label="Unread">{{ notification_unread }}</span>{% endif %}</a>
+                </li>
+                <li>
+                    <a href="{{ url_for('clubs_list') }}" class="nav-link nav-link--clubs {{ 'active' if request.path.startswith('/clubs') else '' }}">Clubs</a>
+                </li>
+                <li>
+                    <a href="{{ url_for('events') }}" class="nav-link nav-link--events {{ 'active' if request.path.startswith('/events') and '/attendance' not in request.path else '' }}">Events</a>
+                </li>
+                <li>
+                    <a href="{{ url_for('membership') }}" class="nav-link nav-link--membership {{ 'active' if request.path.startswith('/membership') else '' }}">Membership</a>
+                </li>
+                <li>
+                    <a href="{{ url_for('attendance_overview') }}" class="nav-link nav-link--attendance {{ 'active' if request.path.startswith('/attendance') or (request.path.startswith('/events/') and '/attendance' in request.path) else '' }}">Attendance</a>
+                </li>
+                {% if is_system_admin %}
+                <li>
+                    <a href="{{ url_for('admin_data_home') }}" class="nav-link nav-link--admin {{ 'active' if request.path.startswith('/admin') else '' }}">System admin</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Sidebar overlay (mobile) -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <button class="hamburger" id="hamburgerBtn" aria-label="Open menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+            <div class="topbar-pill" role="status">
+                <span>Live data</span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm theme-toggle" id="themeToggle" title="Toggle dark mode" aria-pressed="false" style="margin-right:0.5rem;">🌓</button>
+            <div class="topbar-profile">
+                <span class="topbar-welcome">Welcome, <strong>{{ g.user['FirstName'] }}</strong></span>
+                <div class="avatar" aria-hidden="true">{{ (g.user['FirstName'] or '?')[0] }}</div>
+                <a href="{{ url_for('logout') }}" class="btn btn-logout">Logout</a>
+            </div>
+        </header>
+
+        <main class="content-area" id="main">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-messages" role="alert" aria-live="polite">
+                {% for category, message in messages %}
+                  <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="site-footer">
+            Campus Club Portal — clubs, events, and attendance. Data stored in your local database.
+        </footer>
+    </div>
+
+    {% else %}
+    <!-- Three.js Hero Canvas (behind login card) -->
+    <div id="heroCanvas" class="hero-canvas-container" aria-hidden="true"></div>
+
+    <!-- Ambient glow orbs -->
+    <div class="hero-orb hero-orb--gold"></div>
+    <div class="hero-orb hero-orb--emerald"></div>
+    <div class="hero-orb hero-orb--violet"></div>
+
+    <!-- Vignette -->
+    <div class="hero-vignette"></div>
+
+    <div class="auth-container">
+        <div style="position:fixed;top:1rem;right:1rem;z-index:10;">
+            <button type="button" class="btn btn-ghost btn-sm theme-toggle" id="themeToggleAuth" title="Toggle dark mode" aria-pressed="false">🌓</button>
+        </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-messages" role="alert">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        {% block auth_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <script>
+    (function(){
+        var root = document.documentElement;
+        function wire(btn) {
+            if (!btn) return;
+            function sync() {
+                var d = root.getAttribute('data-theme') === 'dark';
+                btn.setAttribute('aria-pressed', d ? 'true' : 'false');
+            }
+            sync();
+            btn.addEventListener('click', function() {
+                var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-theme', next);
+                try { localStorage.setItem('cc-theme', next); } catch (e) {}
+                sync();
+            });
+        }
+        wire(document.getElementById('themeToggle'));
+        wire(document.getElementById('themeToggleAuth'));
+    })();
+    </script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+        }
+    }
+    </script>
+    <script defer src="{{ url_for('static', filename='js/canvas3d.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/hero3d.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

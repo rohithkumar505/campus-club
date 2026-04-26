@@ -1,0 +1,7 @@
+{
+  "venvPath": ".",
+  "venv": "venv",
+  "pythonVersion": "3.9",
+  "include": ["."],
+  "exclude": ["venv", ".venv", "frontend/node_modules", "**/__pycache__"]
+}

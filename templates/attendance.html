@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section" style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <h1>Attendance: {{ event['EventName'] }}</h1>
+        <p>Manage attendance for this event. Changes save instantly.</p>
+    </div>
+    <a href="{{ url_for('events') }}" class="btn" style="background-color: var(--white); border: 1px solid var(--border-color);">← Back to Events</a>
+</div>
+
+<!-- Live Statistics Bar -->
+<div class="grid-cards mt-2" style="margin-bottom: 2rem;">
+    <div class="card" style="padding: 1rem; text-align: center;">
+        <h3 style="margin:0; font-size: 0.9rem;">Total Registered</h3>
+        <p class="card-metric" id="stat-total" style="font-size: 1.5rem; margin-top: 0.5rem;">{{ stats.total }}</p>
+    </div>
+    <div class="card" style="padding: 1rem; text-align: center;">
+        <h3 style="margin:0; font-size: 0.9rem;">Total Present</h3>
+        <p class="card-metric" id="stat-present" style="font-size: 1.5rem; margin-top: 0.5rem; color: #166534;">{{ stats.present }}</p>
+    </div>
+    <div class="card" style="padding: 1rem; text-align: center;">
+        <h3 style="margin:0; font-size: 0.9rem;">Attendance Rate</h3>
+        <p class="card-metric" id="stat-rate" style="font-size: 1.5rem; margin-top: 0.5rem;">{{ stats.rate }}%</p>
+    </div>
+</div>
+
+<div class="table-container">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Student Name</th>
+                <th>Email</th>
+                <th>Current Status</th>
+                <th style="text-align: right;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for student in roster %}
+            <tr id="row-{{ student.Student_ID }}">
+                <td style="font-weight: 500;">{{ student.FirstName }} {{ student.LastName }}</td>
+                <td style="color: var(--text-secondary);">{{ student.Email }}</td>
+                <td>
+                    <span id="badge-{{ student.Student_ID }}" class="badge {{ 'approved' if student.PresenceStatus == 'Present' else '' }}" 
+                          style="{% if student.PresenceStatus == 'Absent' %}background-color:#fee2e2; color:#991b1b;{% endif %}">
+                        {{ student.PresenceStatus }}
+                    </span>
+                </td>
+                <td style="text-align: right;">
+                    <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; {% if student.PresenceStatus == 'Present' %}display:none;{% endif %}" 
+                            id="btn-present-{{ student.Student_ID }}"
+                            onclick="markAttendance({{ event.Event_ID }}, {{ student.Student_ID }}, 'Present')">Mark Present</button>
+                            
+                    <button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background-color: #ef4444; color: white; border: none; {% if student.PresenceStatus == 'Absent' %}display:none;{% endif %}" 
+                            id="btn-absent-{{ student.Student_ID }}"
+                            onclick="markAttendance({{ event.Event_ID }}, {{ student.Student_ID }}, 'Absent')">Mark Absent</button>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-secondary);">No students have registered for this event yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+function markAttendance(eventId, studentId, status) {
+    fetch('/api/attendance/update', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            event_id: eventId,
+            student_id: studentId,
+            status: status
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.ok) {
+            // Update UI Badges
+            const badge = document.getElementById('badge-' + studentId);
+            badge.innerText = status;
+            if(status === 'Present') {
+                badge.className = 'badge approved';
+                badge.style = '';
+                document.getElementById('btn-present-' + studentId).style.display = 'none';
+                document.getElementById('btn-absent-' + studentId).style.display = 'inline-block';
+            } else {
+                badge.className = 'badge';
+                badge.style = 'background-color:#fee2e2; color:#991b1b;';
+                document.getElementById('btn-present-' + studentId).style.display = 'inline-block';
+                document.getElementById('btn-absent-' + studentId).style.display = 'none';
+            }
+            
+            // Update Live Stats
+            document.getElementById('stat-total').innerText = data.stats.total;
+            document.getElementById('stat-present').innerText = data.stats.present;
+            document.getElementById('stat-rate').innerText = data.stats.rate + '%';
+        } else {
+            alert("Error: " + data.error);
+        }
+    })
+    .catch((error) => {
+        console.error('Error:', error);
+        alert("A network error occurred.");
+    });
+}
+</script>
+{% endblock %}

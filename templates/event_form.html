@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section">
+    <h1>{{ 'Edit Event' if event else 'Create New Event' }}</h1>
+    <p class="lead">Fill out the details below. Posters are optional (PNG, JPG, GIF, or WebP, max 2MB).</p>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <form method="post" enctype="multipart/form-data">
+        {% if not event %}
+        <div class="form-group">
+            <label for="club_id">Hosting Club</label>
+            <select id="club_id" name="club_id" class="form-control" required>
+                <option value="">-- Select a Club you manage --</option>
+                {% for club in admin_clubs %}
+                    <option value="{{ club['Club_ID'] }}"
+                      {% if clone and clone.get('club_id') is not none and club['Club_ID']|int == clone['club_id']|int %}selected{% endif %}>
+                      {{ club['ClubName'] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% else %}
+        <div class="form-group">
+            <label>Hosting Club</label>
+            <input type="text" class="form-control" value="Cannot change hosting club after creation" disabled>
+        </div>
+        {% endif %}
+        
+        <div class="form-group">
+            <label for="event_name">Event Name</label>
+            <input type="text" id="event_name" name="event_name" class="form-control" required
+                value="{% if event %}{{ event['EventName'] }}{% elif clone %}{{ clone['event_name'] }}{% endif %}">
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group half">
+                <label for="event_date">Event Date</label>
+                <input type="date" id="event_date" name="event_date" class="form-control" required
+                    value="{% if event %}{{ event['EventDate'] }}{% elif clone and clone.get('event_date') %}{{ clone['event_date'] }}{% endif %}">
+            </div>
+            <div class="form-group half">
+                <label for="location">Location</label>
+                <input type="text" id="location" name="location" class="form-control" required
+                    value="{% if event %}{{ event['Location'] }}{% elif clone %}{{ clone.get('location','') }}{% endif %}">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="description">Event Description</label>
+            <textarea id="description" name="description" class="form-control" rows="4" style="resize: vertical;">{% if event %}{{ event['Description'] or '' }}{% elif clone %}{{ clone.get('description','') }}{% endif %}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="repeat_note">Recurrence / follow-up (optional)</label>
+            <textarea id="repeat_note" name="repeat_note" class="form-control" rows="2" maxlength="2000" placeholder="e.g. Same time next week, or next semester">{{ (event['RepeatNote'] if event and 'RepeatNote' in event.keys() else (clone.get('repeat_note') if clone else '')) or '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="max_capacity">Max capacity (optional)</label>
+            <input type="number" class="form-control" id="max_capacity" name="max_capacity" min="1" step="1"
+                value="{% if event and event['MaxCapacity'] is not none %}{{ event['MaxCapacity'] }}{% elif clone and clone.get('max_capacity') is not none %}{{ clone['max_capacity'] }}{% endif %}"
+                placeholder="Leave empty for no limit; excess joiners go to a waitlist">
+            <span class="muted" style="margin-top:0.35rem;">When the cap is reached, new sign-ups are <strong>waitlisted</strong> until a registered student cancels.</span>
+        </div>
+
+        <div class="form-group">
+            <label for="poster">Event poster (optional)</label>
+            <input type="file" id="poster" name="poster" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp">
+            {% if event and 'PosterFileName' in event.keys() and event['PosterFileName'] %}
+            <p class="meta-hint" style="margin:0.5rem 0 0;">Current: {{ event['PosterFileName'] }}</p>
+            <label class="checkbox-inline" style="display:flex;align-items:center;gap:0.4rem;margin-top:0.5rem;cursor:pointer;">
+                <input type="checkbox" name="clear_poster" value="1"> Remove current poster
+            </label>
+            {% endif %}
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width: 100%;">{{ 'Save Changes' if event else 'Create Event' }}</button>
+    </form>
+</div>
+{% endblock %}

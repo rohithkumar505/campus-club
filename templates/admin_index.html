@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section page-hero">
+    <h1>System admin</h1>
+    <p class="lead">Read-only tools, audit, and system-wide actions. Only accounts in <code>CAMPUS_ADMIN_EMAILS</code> (or the built-in admin) see this area.</p>
+</div>
+
+{% include '_admin_nav.html' %}
+
+
+<div class="grid-cards" style="margin-top:1rem;">
+    <div class="card kpi">
+        <h3>Students</h3>
+        <p class="card-metric">{{ stats.students }}</p>
+    </div>
+    <div class="card kpi">
+        <h3>Clubs</h3>
+        <p class="card-metric">{{ stats.clubs }}</p>
+    </div>
+    <div class="card kpi">
+        <h3>Events</h3>
+        <p class="card-metric">{{ stats.events }}</p>
+    </div>
+    <div class="card kpi alert-card">
+        <h3>Pending joins</h3>
+        <p class="card-metric">{{ stats.pending_memberships }}</p>
+    </div>
+    <div class="card kpi">
+        <h3>Active sign-ups</h3>
+        <p class="card-metric">{{ stats.registrations }}</p>
+    </div>
+    <div class="card kpi">
+        <h3>Audit (7d)</h3>
+        <p class="card-metric">{{ stats.audit_7d }}</p>
+    </div>
+</div>
+
+<div class="split-two mt-2" style="align-items: flex-start;">
+    <div class="table-container">
+        <h2 class="table-section-title">Database tables</h2>
+        <p class="muted" style="margin-top:0;">Browse with search (where supported), pagination, and CSV export.</p>
+        <table class="table" style="margin-top:0.5rem;">
+            <thead>
+                <tr>
+                    <th>Table</th>
+                    <th>Rows</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tables %}
+                <tr>
+                    <td><code>{{ t.name }}</code></td>
+                    <td>{{ t.count }}</td>
+                    <td><a href="{{ url_for('admin_data_table', table_name=t.name) }}">Browse</a> · <a href="{{ url_for('admin_table_export', table_name=t.name) }}">CSV</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="table-container">
+        <h2 class="table-section-title">Recent audit (20)</h2>
+        <p class="muted" style="margin-top:0;"><a href="{{ url_for('admin_audit_log') }}">Open full log</a> with filters and export.</p>
+        <div class="table-scroll" style="max-height: 22rem; overflow: auto; margin-top:0.5rem;">
+        <table class="table" style="font-size:0.85rem;">
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in recent_audit %}
+                <tr>
+                    <td class="meta-hint">{{ a['CreatedAt'] }}</td>
+                    <td>{% if a['Email'] %}{{ a['FirstName'] }} #{{ a['Actor_ID'] }}{% else %}#{{ a['Actor_ID'] }}{% endif %}</td>
+                    <td>{{ a['Action'] }} <span class="meta-hint">/ {{ a['Entity'] }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="table-empty">No audit entries yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<p class="muted" style="margin-top:1.5rem;">Table browse: add <code>?q=</code> to search on supported tables; <code>?page=2</code> and <code>?limit=100</code> for paging (max 500 per page).</p>
+{% endblock %}

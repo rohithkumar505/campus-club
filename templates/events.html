@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section page-hero header-row">
+    <div>
+        <h1>Events</h1>
+        <p class="lead">Register for what is on. Totals and your status refresh instantly when you register or cancel.</p>
+    </div>
+    {% if admin_club_ids %}
+        <a href="{{ url_for('create_event') }}" class="btn btn-primary">+ Create event</a>
+    {% endif %}
+</div>
+
+<form method="get" class="table-container filter-surface" action="{{ url_for('events') }}">
+    <div class="header-row" style="margin:0; align-items:flex-end; gap:0.75rem; flex-wrap:wrap;">
+        <div class="form-group" style="margin:0; min-width:8rem; flex:1.2;">
+            <label for="f-q" class="muted" style="font-size:0.8rem;">Search</label>
+            <input type="search" id="f-q" name="q" class="form-control" value="{{ search_q or '' }}" maxlength="200" placeholder="Name or description">
+        </div>
+        <div class="form-group" style="margin:0; min-width:10rem; flex:1;">
+            <label for="f-club" class="muted" style="font-size:0.8rem;">Club</label>
+            <select id="f-club" name="club" class="form-control">
+                <option value="">All clubs</option>
+                {% for c in filter_clubs %}
+                <option value="{{ c['Club_ID'] }}" {% if current_club == c['Club_ID'] %}selected{% endif %}>{{ c['ClubName'] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin:0; min-width:7.5rem;">
+            <label for="f-df" class="muted" style="font-size:0.8rem;">From</label>
+            <input type="date" id="f-df" name="date_from" class="form-control" value="{{ date_from or '' }}">
+        </div>
+        <div class="form-group" style="margin:0; min-width:7.5rem;">
+            <label for="f-dt" class="muted" style="font-size:0.8rem;">To</label>
+            <input type="date" id="f-dt" name="date_to" class="form-control" value="{{ date_to or '' }}">
+        </div>
+        <div class="form-group" style="margin:0; min-width:8rem;">
+            <label for="f-sort" class="muted" style="font-size:0.8rem;">Sort by date</label>
+            <select id="f-sort" name="sort" class="form-control">
+                <option value="date_desc" {% if current_sort == 'date_desc' %}selected{% endif %}>Newest first</option>
+                <option value="date_asc" {% if current_sort == 'date_asc' %}selected{% endif %}>Oldest first</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label class="muted" style="font-size:0.8rem; display:block;">&nbsp;</label>
+            <label class="checkbox-inline" style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-size:0.9rem;white-space:nowrap;">
+                <input type="checkbox" name="upcoming" value="1" {% if upcoming_only %}checked{% endif %}> Upcoming only
+            </label>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label class="muted" style="font-size:0.8rem; display:block;">&nbsp;</label>
+            <label class="checkbox-inline" style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-size:0.9rem;white-space:nowrap;">
+                <input type="checkbox" name="my_clubs" value="1" {% if my_clubs_only %}checked{% endif %}> My clubs only
+            </label>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:1.1rem;">Apply</button>
+        {% if current_club or current_sort != 'date_desc' or upcoming_only or search_q or date_from or date_to or my_clubs_only %}
+        <a href="{{ url_for('events') }}" class="btn btn-ghost" style="margin-top:1.1rem;">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="event-grid page-events" id="eventGrid">
+    {% for event in events %}
+    <article
+        class="card event-card"
+        id="event-{{ event['event_id'] }}"
+        data-event-id="{{ event['event_id'] }}"
+    >
+        <div>
+            <div class="event-card-top">
+                <h2 class="event-name">{{ event['event_name'] }}</h2>
+                <span class="event-date-pill">{{ event['event_date'] }}</span>
+            </div>
+            {% if event.get('poster_file') %}
+            <a href="{{ url_for('event_detail', event_id=event['event_id']) }}" class="event-poster-thumb" style="display:block; margin:0.5rem 0; max-height:100px; overflow:hidden; border-radius: var(--radius-sm);">
+                <img src="{{ url_for('static', filename='uploads/events/' + event['poster_file']) }}" alt="" style="width:100%; object-fit:cover; display:block;">
+            </a>
+            {% endif %}
+            <p class="event-host">Hosted by <strong>{{ event['club_name'] }}</strong>
+                <span class="meta-hint" style="margin-left:0.25rem;">· <a href="{{ url_for('event_detail', event_id=event['event_id']) }}">Open detail</a></span>
+            </p>
+            <p class="event-loc">📍 {{ event['location'] or 'TBA' }}
+                <a href="{{ url_for('event_ical', event_id=event['event_id']) }}" class="meta-hint" style="margin-left:0.5rem;">.ics</a>
+            </p>
+            {% if event.get('repeat_note') %}<p class="meta-hint" style="margin:0.25rem 0;">🔄 {{ event['repeat_note'][:120] }}{% if event['repeat_note']|length > 120 %}…{% endif %}</p>{% endif %}
+            <p class="event-desc">{{ event['description'] or '—' }}</p>
+            <p class="event-participants">
+                <span class="js-participant-label">Active sign-ups: </span>
+                <strong class="js-participant-count">{{ event['participant_count'] }}</strong>
+                <span class="meta-hint">(registered + waitlist)</span>
+            </p>
+            <p class="event-capacity meta-hint" style="margin:0.35rem 0 0; font-size:0.88rem;">
+                {% if event['max_capacity'] %}
+                <strong>{{ event['registered_count'] }} / {{ event['max_capacity'] }}</strong> seats filled
+                {% if event['waitlist_count'] %}· <strong>{{ event['waitlist_count'] }}</strong> on waitlist{% endif %}
+                {% if event['seats_left'] is not none and event['seats_left'] == 0 and event['waitlist_count'] %}<span> (event full)</span>{% endif %}
+                {% else %}
+                No seat cap · <strong>{{ event['registered_count'] }}</strong> registered
+                {% if event['waitlist_count'] %}· {{ event['waitlist_count'] }} waitlisted{% endif %}
+                {% endif %}
+            </p>
+        </div>
+        <div class="event-card-actions">
+            <div class="event-reg-status">
+                <span class="muted muted--inline">Your status</span>
+                <span class="js-reg-badge reg-badge reg-badge--{{ (event['my_status'] or 'none')|lower }}" data-reg-status="{{ event['my_status'] or 'none' }}">{% if event['my_status'] is none %}Not registered{% elif event['my_status'] in ['Registered', 'Waitlisted'] %}{{ event['my_status'] }}{% else %}Cancelled{% endif %}</span>
+            </div>
+            <div class="event-buttons">
+            {% if event['club_id'] in admin_club_ids %}
+            <a href="{{ url_for('edit_event', event_id=event['event_id']) }}" class="btn btn-ghost btn-inline">Edit</a>
+            <a href="{{ url_for('clone_event', event_id=event['event_id']) }}" class="btn btn-ghost btn-inline" title="Copy fields into create form">Clone</a>
+            <a href="{{ url_for('event_attendance', event_id=event['event_id']) }}" class="btn btn-attend btn-sm btn-inline">Attendance</a>
+            {% endif %}
+            {% if event['is_past'] %}
+                <span class="event-past-label">Past event</span>
+            {% else %}
+                <button
+                    type="button"
+                    class="btn btn-primary js-event-register"
+                    data-event-id="{{ event['event_id'] }}"
+                    {% if not event['can_register'] %}disabled{% endif %}
+                >{% if event['can_register'] %}{{ 'Register again' if event['my_status'] == 'Cancelled' else 'Register' }}{% elif event['my_status'] == 'Waitlisted' %}On waitlist{% elif event['my_status'] in ['Registered'] %}Registered{% else %}—{% endif %}</button>
+                <button
+                    type="button"
+                    class="btn btn-ghost js-event-cancel"
+                    data-event-id="{{ event['event_id'] }}"
+                    {% if not event['can_cancel'] %}style="display:none"{% endif %}
+                >Cancel registration</button>
+            {% endif %}
+            </div>
+        </div>
+        <p class="js-reg-message reg-inline-msg" style="display:none" aria-live="polite"></p>
+    </article>
+    {% else %}
+    <div class="card empty-hint full-width">
+        <p>No events scheduled. {% if admin_club_ids %}<a href="{{ url_for('create_event') }}">Create the first one</a>.{% endif %}</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

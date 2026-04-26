@@ -1,0 +1,6 @@
+{% extends 'minimal.html' %}
+{% block error_body %}
+<h1>File or request too large</h1>
+<p class="lead">The server accepts up to 2MB per request (e.g. event poster uploads). Use a smaller image or compress the file.</p>
+<p><a class="btn btn-primary" href="{{ url_for('events') }}">Back to events</a></p>
+{% endblock %}

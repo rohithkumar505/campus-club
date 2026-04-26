@@ -1,0 +1,7 @@
+<nav class="admin-subnav" aria-label="System admin sections">
+    <a href="{{ url_for('admin_data_home') }}" class="admin-subnav__link {{ 'is-active' if request.endpoint == 'admin_data_home' else '' }}">Overview</a>
+    <a href="{{ url_for('admin_audit_log') }}" class="admin-subnav__link {{ 'is-active' if request.endpoint in ('admin_audit_log', 'admin_audit_export') else '' }}">Audit log</a>
+    <a href="{{ url_for('admin_broadcast') }}" class="admin-subnav__link {{ 'is-active' if request.endpoint == 'admin_broadcast' else '' }}">Broadcast</a>
+    <a href="{{ url_for('admin_system') }}" class="admin-subnav__link {{ 'is-active' if request.endpoint == 'admin_system' else '' }}">System</a>
+    <a href="{{ url_for('admin_data_table', table_name='Students') }}" class="admin-subnav__link {{ 'is-active' if (request.path or '').startswith('/admin/table') else '' }}">Data browser</a>
+</nav>

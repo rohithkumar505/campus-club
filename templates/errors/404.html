@@ -1,0 +1,6 @@
+{% extends 'minimal.html' %}
+{% block error_body %}
+<h1>Page not found</h1>
+<p class="lead">That URL does not exist in Campus Club. Check the address or use the links below.</p>
+<p><a class="btn btn-primary" href="{{ url_for('index') }}">Home</a> <a class="btn btn-ghost" href="{{ url_for('clubs_list') }}">Clubs</a> <a class="btn btn-ghost" href="{{ url_for('events') }}">Events</a></p>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block auth_content %}
+<!-- Floating brand mark -->
+<div class="auth-brand">
+    <div class="auth-brand-mark">CC</div>
+    <span class="auth-brand-name">Campus Club</span>
+</div>
+
+<div class="auth-card">
+    <p class="auth-badge">Member access</p>
+    <h2 class="auth-title">Welcome back</h2>
+    <p class="auth-subtitle">Sign in with your school email, or the system <code>admin</code> account to browse data.</p>
+    
+    <form method="post" action="{{ url_for('login') }}">
+        <div class="form-group">
+            <label for="email">Email (or <code>admin</code> for system)</label>
+            <input type="text" id="email" name="email" class="form-control" required autocomplete="username" placeholder="you@college.edu or admin">
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" class="form-control" required placeholder="Enter your password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Login to Dashboard</button>
+    </form>
+    
+    <div class="auth-footer">
+        <p>Don't have an account? <a href="{{ url_for('register') }}">Register here</a>.</p>
+    </div>
+</div>
+{% endblock %}

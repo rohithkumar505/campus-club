@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section page-hero">
+    <h1>Global audit log</h1>
+    <p class="lead">All recorded actions (membership, events, attendance, admin, etc.) with optional filters. Export matches current filters.</p>
+</div>
+{% include '_admin_nav.html' %}
+
+<form method="get" class="table-container filter-surface" action="{{ url_for('admin_audit_log') }}" style="margin-bottom:1rem;">
+    <div class="header-row" style="align-items:flex-end; flex-wrap:wrap; gap:0.75rem;">
+        <div class="form-group" style="margin:0; flex:1; min-width:10rem;">
+            <label for="q" class="muted" style="font-size:0.8rem;">Search</label>
+            <input type="search" id="q" name="q" class="form-control" value="{{ q }}" placeholder="Action, entity, detail, user email" maxlength="200">
+        </div>
+        <div class="form-group" style="margin:0; min-width:6rem;">
+            <label for="entity" class="muted" style="font-size:0.8rem;">Entity</label>
+            <input type="text" id="entity" name="entity" class="form-control" value="{{ filter_entity }}" placeholder="e.g. Event" maxlength="50">
+        </div>
+        <div class="form-group" style="margin:0; min-width:5rem;">
+            <label for="actor" class="muted" style="font-size:0.8rem;">Actor ID</label>
+            <input type="number" id="actor" name="actor" class="form-control" value="{{ filter_actor if filter_actor is not none else '' }}" min="1" step="1" placeholder="ID">
+        </div>
+        <div class="form-group" style="margin:0; min-width:4rem;">
+            <label for="per" class="muted" style="font-size:0.8rem;">/ page</label>
+            <input type="number" id="per" name="per" class="form-control" value="{{ per }}" min="1" max="200" step="1">
+        </div>
+        <input type="hidden" name="page" value="1">
+        <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Filter</button>
+    </div>
+</form>
+
+<p style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; margin:0 0 1rem;">
+    <a href="{{ url_for('admin_audit_export') }}{% if request.query_string %}?{{ request.query_string }}{% endif %}" class="btn btn-ghost btn-sm">Download CSV (same filters)</a>
+    <span class="muted">Showing {{ rows|length }} of {{ total }} (page {{ page }} / {{ n_pages }})</span>
+</p>
+<div class="table-container table-scroll" style="overflow-x:auto;">
+    <table class="table" style="font-size:0.86rem;">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>When</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Detail</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in rows %}
+            <tr>
+                <td>{{ a['Audit_ID'] }}</td>
+                <td class="meta-hint">{{ a['CreatedAt'] }}</td>
+                <td>{{ a['FirstName'] or '—' }} {{ a['LastName'] or '' }} <span class="meta-hint">#{{ a['Actor_ID'] }}{% if a['Email'] %} · {{ a['Email'] }}{% endif %}</span></td>
+                <td>{{ a['Action'] }}</td>
+                <td>{{ a['Entity'] }}{% if a['Entity_ID'] is not none %} #{{ a['Entity_ID'] }}{% endif %}</td>
+                <td style="max-width:20rem;word-break:break-word;">{{ a['Detail'] or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="table-empty">No rows for this filter.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if n_pages > 1 %}
+<div class="header-row" style="margin-top:1rem; gap:0.5rem;">
+    {% if page > 1 %}
+    <a class="btn btn-ghost btn-sm" href="?page={{ page - 1 }}&per={{ per }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if filter_entity %}&entity={{ filter_entity|urlencode }}{% endif %}{% if filter_actor is not none %}&actor={{ filter_actor }}{% endif %}">Previous</a>
+    {% endif %}
+    {% if page < n_pages %}
+    <a class="btn btn-ghost btn-sm" href="?page={{ page + 1 }}&per={{ per }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if filter_entity %}&entity={{ filter_entity|urlencode }}{% endif %}{% if filter_actor is not none %}&actor={{ filter_actor }}{% endif %}">Next</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

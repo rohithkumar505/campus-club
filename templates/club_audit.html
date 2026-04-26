@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section page-hero">
+    <p class="back-link"><a href="{{ url_for('club_manage', club_id=club['Club_ID']) }}">← {{ club['ClubName'] }}</a> · <a href="{{ url_for('clubs_list') }}">Clubs</a></p>
+    <h1>Activity log</h1>
+    <p class="lead">Recent actions for this club and its events (from the audit log).</p>
+</div>
+
+<div class="table-container">
+    <div class="table-scroll">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>When</th>
+                <th>Who</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Detail</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in audit_rows %}
+            <tr>
+                <td class="meta-hint">{{ a['CreatedAt'] }}</td>
+                <td>{{ a['FirstName'] or '—' }} {{ a['LastName'] or '' }} <span class="meta-hint">#{{ a['Actor_ID'] }}</span></td>
+                <td>{{ a['Action'] }}</td>
+                <td>{{ a['Entity'] }}{% if a['Entity_ID'] %} #{{ a['Entity_ID'] }}{% endif %}</td>
+                <td class="meta-hint" style="max-width:18rem; white-space:pre-wrap;">{{ a['Detail'] or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="table-empty">No audit entries match this club yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endblock %}

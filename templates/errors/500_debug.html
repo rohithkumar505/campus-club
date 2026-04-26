@@ -1,0 +1,7 @@
+{% extends 'minimal.html' %}
+{% block error_body %}
+<h1>Server error (debug)</h1>
+<p class="lead">Only shown when <code>debug</code> is on and the app is not in production. Check the server log for the full stack trace.</p>
+<pre style="white-space:pre-wrap;word-break:break-all;font-size:0.8rem;max-height:50vh;overflow:auto;background:var(--color-surface-2);padding:1rem;border-radius:8px;">{{ tb }}</pre>
+<p><a class="btn btn-primary" href="{{ url_for('index') }}">Home</a></p>
+{% endblock %}

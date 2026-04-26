@@ -1,0 +1,23 @@
+[project]
+name = "campus-club"
+version = "0.0.0"
+requires-python = ">=3.10"
+# Vercel’s Python builder uses `uv` + this file; if this list is empty, it may skip
+# `requirements.txt` and install no runtime deps (Flask), causing 500 on invoke.
+# See: https://github.com/vercel/vercel/issues/14041
+dependencies = [
+    "Flask==3.0.3",
+    "python-dotenv==1.0.1",
+    "fpdf2==2.7.9",
+]
+
+# Point type checkers at the project venv so site-packages (e.g. python-dotenv) resolve.
+[tool.basedpyright]
+pythonVersion = "3.9"
+venvPath = "."
+venv = "venv"
+
+[tool.pyright]
+pythonVersion = "3.9"
+venvPath = "."
+venv = "venv"

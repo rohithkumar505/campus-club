@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section">
+    <p class="back-link"><a href="{{ url_for('attendance_overview') }}">← Attendance overview</a> · <a href="{{ url_for('events') }}">Events</a></p>
+    <div class="header-row" style="align-items: flex-start;">
+        <div>
+            <h1>{{ event['EventName'] }}</h1>
+            <p>{{ event['EventDate'] }} — {{ event['Location'] or 'Location TBA' }}</p>
+        </div>
+        <div class="header-row" style="gap:0.5rem; flex-wrap:wrap;">
+            <a href="{{ url_for('export_event_registrations', event_id=event['Event_ID']) }}" class="btn btn-ghost btn-sm">Export roster (CSV)</a>
+            <a href="{{ url_for('export_event_registrations', event_id=event['Event_ID'], format='pdf') }}" class="btn btn-ghost btn-sm">Export PDF</a>
+        </div>
+    </div>
+</div>
+
+<div class="grid-cards">
+    <div class="card">
+        <h3>Registered for roster</h3>
+        <p class="card-metric" id="statTotal">{{ stats['total'] }}</p>
+    </div>
+    <div class="card">
+        <h3>Present</h3>
+        <p class="card-metric" id="statPresent">{{ stats['present'] }}</p>
+    </div>
+    <div class="card">
+        <h3>Current rate</h3>
+        <p class="card-metric" id="statRate">{{ stats['rate'] }}%</p>
+    </div>
+</div>
+
+<div class="table-container mt-2 page-event-attendance" data-event-id="{{ event['Event_ID'] }}">
+    <h2 class="table-section-title">Registrants</h2>
+    <p class="muted" style="margin-top:0;">Select Present or Absent. Updates are saved to the database immediately and affect dashboard analytics.</p>
+    <div class="table-scroll">
+    <table class="table" id="rosterTable">
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Email</th>
+                <th>Registration</th>
+                <th>Attendance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in roster %}
+            <tr data-student-id="{{ row['Student_ID'] }}">
+                <td>{{ row['FirstName'] }} {{ row['LastName'] }}</td>
+                <td>{{ row['Email'] }}</td>
+                <td><span class="badge registered">{{ row['reg_status'] }}</span></td>
+                <td class="table-actions att-actions">
+                    <span class="js-cell-status" data-was="{% if row['PresenceStatus'] is none %}none{% else %}{{ row['PresenceStatus'] }}{% endif %}">{% if row['PresenceStatus'] is none %}—{% else %}{{ row['PresenceStatus'] }}{% endif %}</span>
+                    <button type="button" class="btn btn-sm btn-approve js-att-set" data-status="Present">Present</button>
+                    <button type="button" class="btn btn-sm btn-ghost js-att-set" data-status="Absent">Absent</button>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="table-empty">No active registrations for this event.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="reg-inline-msg" id="attFeedback" style="display:none" aria-live="polite"></p>
+</div>
+{% endblock %}

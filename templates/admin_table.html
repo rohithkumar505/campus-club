@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section">
+    <p class="back-link"><a href="{{ url_for('admin_data_home') }}">← Admin overview</a></p>
+    <h1>Table: <code>{{ table_name }}</code></h1>
+    <p>Showing <strong>{{ rows|length }}</strong> of <strong>{{ total }}</strong> rows (page <strong>{{ page }}</strong> of <strong>{{ n_pages }}</strong>, up to <strong>{{ limit }}</strong> per page). <code>PasswordHash</code> is masked for Students.</p>
+</div>
+{% include '_admin_nav.html' %}
+
+{% if table_name in ['Students', 'Clubs', 'Events', 'AuditLog', 'Notifications', 'EventComments'] %}
+<form method="get" class="table-container filter-surface" style="margin-bottom:1rem;" action="{{ url_for('admin_data_table', table_name=table_name) }}">
+    <div class="header-row" style="align-items:flex-end; gap:0.75rem; flex-wrap:wrap;">
+        <div class="form-group" style="margin:0; flex:1; min-width:12rem;">
+            <label for="table-q" class="muted" style="font-size:0.8rem;">Search in table</label>
+            <input type="search" id="table-q" name="q" class="form-control" value="{{ q or '' }}" maxlength="200" placeholder="Filter rows (LIKE)">
+        </div>
+        <div class="form-group" style="margin:0; min-width:5rem;">
+            <label for="limit" class="muted" style="font-size:0.8rem;">Per page</label>
+            <input type="number" id="limit" name="limit" class="form-control" value="{{ limit }}" min="1" max="500" step="1">
+        </div>
+        <input type="hidden" name="page" value="1">
+        <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Search</button>
+    </div>
+</form>
+{% else %}
+<p class="muted">This table has no text search; use pagination only.</p>
+{% endif %}
+
+<p style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; margin:0.5rem 0 1rem;">
+    <a href="{{ url_for('admin_table_export', table_name=table_name) }}{% if request.query_string %}?{{ request.query_string }}{% endif %}" class="btn btn-ghost btn-sm">Download CSV (respects current search / full table if no search)</a>
+</p>
+
+<div class="table-container table-scroll" style="overflow-x:auto">
+    <table class="table">
+        <thead>
+            <tr>
+                {% for c in columns %}
+                <th>{{ c }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                {% for c in columns %}
+                <td style="max-width:280px;word-break:break-word;font-size:0.85rem;">{{ r[c] }}</td>
+                {% endfor %}
+            </tr>
+            {% else %}
+            <tr><td colspan="{{ columns|length }}">No rows for this view.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if n_pages > 1 %}
+<div class="header-row" style="margin-top:1rem; gap:0.5rem;">
+    {% if page > 1 %}
+    <a class="btn btn-ghost btn-sm" href="?page={{ page - 1 }}&limit={{ limit }}{% if q %}&q={{ q|urlencode }}{% endif %}">Previous</a>
+    {% endif %}
+    {% if page < n_pages %}
+    <a class="btn btn-ghost btn-sm" href="?page={{ page + 1 }}&limit={{ limit }}{% if q %}&q={{ q|urlencode }}{% endif %}">Next</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

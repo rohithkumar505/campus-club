@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="page-clubs">
+    <div class="header-section page-hero">
+        <div class="header-row">
+            <div>
+                <h1>Clubs</h1>
+                <p class="lead">Discover student organizations. Status and member counts update in real time.</p>
+            </div>
+            <a href="{{ url_for('club_new') }}" class="btn btn-primary">Create club</a>
+        </div>
+    </div>
+
+    <form method="get" class="table-container filter-surface" action="{{ url_for('clubs_list') }}">
+        <div class="header-row" style="margin:0; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+            <input type="search" name="q" class="form-control" value="{{ search_q or '' }}"
+                   placeholder="Search by club name or description" maxlength="200" style="max-width:min(100%, 32rem); flex:1; min-width:12rem;" aria-label="Search clubs">
+            <button type="submit" class="btn btn-primary">Search</button>
+            {% if search_q %}<a href="{{ url_for('clubs_list') }}" class="btn btn-ghost">Clear</a>{% endif %}
+        </div>
+    </form>
+
+    <div class="club-grid" id="clubGrid">
+        {% for c in clubs %}
+        <article
+            id="club-{{ c.club_id }}"
+            class="card club-card"
+            data-club-id="{{ c.club_id }}"
+            data-can-join="{{ '1' if c.can_request_join else '0' }}"
+        >
+            <div class="club-card-head">
+                <h2 class="club-title">{{ c.club_name }}</h2>
+                {% if c.is_admin %}
+                <a href="{{ url_for('club_manage', club_id=c.club_id) }}" class="link-manage">Manage</a>
+                {% endif %}
+            </div>
+            <p class="club-desc">{{ c.description or 'No description yet.' }}</p>
+            {% if c.get('announcement') %}
+            <p class="club-announcement" style="margin:0.5rem 0 0; font-size:0.92rem; padding:0.5rem 0.75rem; background: var(--color-surface-2); border-radius: var(--radius-sm); border: 1px solid var(--border);">📢 {{ c.announcement[:280] }}{% if c.announcement|length > 280 %}…{% endif %}</p>
+            {% endif %}
+            <div class="club-meta">
+                <span>Members: <strong class="js-member-count">{{ c.member_count }}</strong> <span class="meta-hint">(approved)</span></span>
+            </div>
+            <div class="club-foot">
+                <span
+                    class="js-membership-pill membership-pill status-{{ (c.my_status or 'none')|lower }}"
+                    data-status="{{ c.my_status or 'none' }}"
+                >{% if c.my_status is none %}Not a member{% elif c.my_status == 'Pending' %}Pending{% elif c.my_status == 'Approved' %}Approved{% else %}Rejected{% endif %}</span>
+                <button
+                    type="button"
+                    class="btn btn-primary js-join"
+                    data-club-id="{{ c.club_id }}"
+                    {% if not c.can_request_join %}disabled{% endif %}
+                >{% if c.can_request_join %}{% if c.my_status == 'Rejected' %}Request again{% else %}Join{% endif %}{% elif c.my_status == 'Pending' %}Request sent{% elif c.my_status == 'Approved' %}Member{% else %}—{% endif %}</button>
+            </div>
+        </article>
+        {% else %}
+        {% if search_q %}
+        <p class="empty-hint">No clubs match your search. <a href="{{ url_for('clubs_list') }}">View all</a> or <a href="{{ url_for('club_new') }}">create a club</a>.</p>
+        {% else %}
+        <p class="empty-hint">No active clubs yet. <a href="{{ url_for('club_new') }}">Create the first one</a>.</p>
+        {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
